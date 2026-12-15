@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/SolveSpace.Net.CAM.Example/SolveSpace.Net.CAM.Example.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SolveSpace.Net.CAM/SolveSpace.Net.CAM.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SolveSpace.Net.CAM.Tests/SolveSpace.Net.CAM.Tests.csproj" />
+  </Folder>
+</Solution>
