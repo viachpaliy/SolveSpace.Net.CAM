@@ -16,8 +16,7 @@ plus 2.5D pocketing, adaptive clearing, trochoidal slotting, drilling cycles and
 | toolpath (output)             | `Toolpath` / `ToolpathCommand`, G-code                               | this library               |
 
 Namespace: `SolveSpace.CAM`. Class and method names follow opencamlib's API in C# style
-(`STLSurf`, `CylCutter`, `PathDropCutter.SetSTL()`, `Waterline.GetLoops()`, …), so
-opencamlib / freecamlib scripts port with few changes.
+(`STLSurf`, `CylCutter`, `PathDropCutter.SetSTL()`, `Waterline.GetLoops()`, …).
 
 ## Contents
 
@@ -948,26 +947,6 @@ pocket (three levels, nine passes each) about 0.2 s.
 The library does not care about units. Feed rates are written to G-code as given (G-code
 expects units per minute; freecamlib used FreeCAD's mm/s).
 
-## Correspondence with freecamlib / opencamlib
-
-| freecamlib (Python, FreeCAD)              | SolveSpace.Net.CAM                                        |
-|-------------------------------------------|-----------------------------------------------------------|
-| `FreeCAD.Vector` + `geometry` functions   | `SolveSpace.Geometry.Vector` + `VectorOps` (immutable)    |
-| `FreeCAD.BoundBox`                        | `BBox` (`STLSurf.Bb`, `Triangle.Bb`)                      |
-| `STLSurf.fromMesh/fromShape/fromFile`     | `STLSurf.FromMesh/FromShell/FromSolid/FromFile/FromObject`|
-| `surfaceFromObject(obj)`                  | `STLSurf.FromObject(obj)`, `op.SetSTL(object)`            |
-| `Path.Path`, `Path.Command`               | `Toolpath`, `ToolpathCommand` (+ G-code text)             |
-| `SpanPath.fromPath / fromShape`           | `SpanPath.FromToolpath / FromBeziers / FromPolygon`       |
-| `EdgeSpan` (Part edge)                    | `BezierSpan` (`SBezier`)                                  |
-| `pathFromCLPoints/Polylines/Loops`        | `ToolpathBuilder.FromCLPoints/FromPolylines/FromLoops`    |
-| `filterCollinear`                         | `Filters.FilterCollinear`                                 |
-| `zigzagLines/zigzagPath`                  | `Patterns.ZigzagLines/ZigzagPath` (+ `SPolygon` regions)  |
-| `dropCutterPath`, `waterlinePath`, …      | `CamOperations.DropCutterPath`, `WaterlinePath`, …        |
-| `cutterFromTool(toolController)`          | `CutterFactory.FromTool(ToolDefinition)`                  |
-| `cutter.toShape()` (Part solid)           | `cutter.ToSolid()` (SolveSpace `Solid`)                   |
-| `RuntimeError` on cancel                  | `OperationCanceledException`                              |
-| `CCPoint` (shared position)               | `CCPoint` immutable record struct                         |
-| `run2()`                                  | `Run2()` = `Run()` (SimpleWeave)                          |
 
 What comes from the SolveSpace.Net packages and what is implemented here:
 
@@ -980,10 +959,31 @@ What comes from the SolveSpace.Net packages and what is implemented here:
   a chosen pair of axes. Also implemented here: an STL reader, the toolpath/G-code model, and
   all CAM algorithms.
 
-The fixes freecamlib made to opencamlib's algorithms are kept: the cone facet contact, the
-composite cutter running all three drop tests, barycentric facet-push tests for vertical
-facets, the cone edge hyperbola, the adaptive waterline that no longer loses fibers, full
-circles in G2/G3, and the full length for composite sub-cutters.
+## Differences from opencamlib (bug fixes)
+
+Verification against a reference brute-force calculation revealed errors in the original
+algorithms that caused the cutter to gouge the model. These have been fixed in this port:
+
+1. **`ConeCutter.facetDrop`.** opencamlib checks for contact at the apex and at the
+   edge of the cone's base; if the apex makes contact within a facet, the remaining
+   checks are skipped—even when the actual (higher) contact point at the edge
+   lies outside that facet. Furthermore, for edge-based contact, the `length`
+   was being subtracted instead of the cone's height.
+2. **`CompositeCutter`.** The same issue regarding skipped edge and vertex checks.
+   Non-convex cutters (e.g., `ConeConeCutter` with a sharper tip) can
+   have multiple local contact points with a single plane; therefore, all three
+   tests are performed for composite cutters.
+3. **`facetPush` on vertical faces.** The "point-inside-triangle" check was
+   previously performed in the XY projection—which, for a vertical face,
+   degenerates into a line segment, resulting in false contacts. Now,
+   barycentric coordinates are used instead.
+4. **`ConeCutter.singleEdgeDropCanonical`.** The hyperbola formula used the
+   full length of the cutter instead of the cone height.
+5. **`AdaptiveWaterline`.** A path segment where `min_sampling` was reached
+   while the "flatness" condition was not met was previously lost; it is now included.
+6. **Full circles** (`G2`/`G3` with identical start and end points) previously had a length of zero.
+7. **Composite cutters** now have the full length assigned to all sub-cutters,
+   rather than the 1 mm value used in opencamlib.
 
 ## Building and testing
 
@@ -991,10 +991,9 @@ circles in G2/G3, and the full length for composite sub-cutters.
 dotnet build SolveSpace.Net.CAM.slnx
 dotnet test  SolveSpace.Net.CAM.slnx
 dotnet run --project examples/SolveSpace.Net.CAM.Example [output-folder]
-dotnet pack  src/SolveSpace.Net.CAM -c Release
 ```
 
-The tests port all of freecamlib's tests and add new ones. All 9 cutter types are compared
+ All 9 cutter types are compared
 with a brute-force reference drop-cutter, including triangles with horizontal and vertical
 edges and vertical facets. Push-cutter intervals are checked against drop-cutter heights.
 Waterlines are checked around boxes for four cutters, around two islands built by an

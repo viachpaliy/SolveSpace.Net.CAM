@@ -7,5 +7,21 @@
     <Authors>viachpaliy</Authors>
     <Version>0.1.0-preview1</Version>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+
+    <!-- Repository links (shown on nuget.org) -->
+    <PackageProjectUrl>https://github.com/viachpaliy/SolveSpace.Net.CAM</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/viachpaliy/SolveSpace.Net.CAM.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+
+    <!-- Symbol package (.snupkg) and SourceLink -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <!-- Deterministic build on CI (GitHub Actions sets GITHUB_ACTIONS=true) -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>
